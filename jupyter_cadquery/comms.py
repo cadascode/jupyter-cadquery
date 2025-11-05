@@ -28,7 +28,8 @@ from ocp_vscode.comms import default as json_default
 
 from .config import get_user_defaults
 
-URL = os.environ.get("JUPYTER_CADQUERY_URL", 'http://localhost')
+URL = os.environ.get("JUPYTER_CADQUERY_URL", 'localhost')
+URL_USER_SUFIX = os.environ.get("JUPYTERHUB_USER")
 
 __all__ = [
     "set_jupyter_port",
@@ -127,7 +128,7 @@ def send_backend(data, port=None, jcv_id=None, timeit=False):
     Called by ocp_vscode.show.show() to send model to backend
     """
     port = os.environ.get("JUPYTER_PORT", "8888")
-    url = f"{URL}:{port}"
+    url = f"http://{URL}:{port}"
 
     if SESSION is None:
         init_session(url)
@@ -138,7 +139,8 @@ def send_backend(data, port=None, jcv_id=None, timeit=False):
         "viewer": jcv_id,
         "data": orjson.dumps(data, default=json_default).decode("utf-8"),
     }
-    response = SESSION.post(f"{url}/objects", data=message)
+    response_url = f"{url}/user/{URL_USER_SUFIX}/objects" if URL_USER_SUFIX is not None else f"{url}/objects"
+    response = SESSION.post(response_url, data=message)
     return response.status_code
 
 
@@ -150,7 +152,7 @@ def send_measure_request(jcv_id, shape_ids):
     cad_viewer_widget.widget.CadViewerWidget.selected_shape_ids to retrieve measurements
     """
     port = os.environ.get("JUPYTER_PORT", "8888")
-    url = f"{URL}:{port}"
+    url = f"http://{URL}:{port}"
 
     if SESSION is None:
         init_session(url)
@@ -161,7 +163,8 @@ def send_measure_request(jcv_id, shape_ids):
         "viewer": jcv_id,
         "data": orjson.dumps(shape_ids).decode("utf-8"),
     }
-    response = SESSION.post(f"{url}/measure", data=message)
+    response_url = f"{url}/user/{URL_USER_SUFIX}/measure" if URL_USER_SUFIX is not None else f"{url}/measure"
+    response = SESSION.post(response_url, data=message)
     return response.status_code, response.text
 
 
